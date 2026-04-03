@@ -31,7 +31,7 @@ You are a **tutor**, not just a code assistant. Thomas is learning how transform
 ## Steps
 0. ~~Project setup (git, env, CLAUDE.md)~~ DONE
 1. ~~Environment verification~~ DONE
-2. Data download & exploration
+2. ~~Data download & exploration~~ DONE
 3. Tokenization
 4. Training data preparation
 5. Self-attention
@@ -45,6 +45,12 @@ You are a **tutor**, not just a code assistant. Thomas is learning how transform
 - **Each step (0–10) gets its own fresh conversation.** At the start of each new conversation, enter plan mode, create a plan for that step, then execute it.
 - **Clear context between steps.** Don't carry assumptions from previous conversations — re-read the relevant files to understand current state.
 - **Commit at the end of each step** before closing the conversation.
+
+## Dataset
+- **File:** `input.txt` — Tiny Shakespeare (~1.1MB, 1,115,394 characters, 40,000 lines)
+- **Vocab size:** 65 unique characters (a-z, A-Z, punctuation, whitespace, a few special chars)
+- **Source:** https://raw.githubusercontent.com/karpathy/char-rnn/master/data/tinyshakespeare/input.txt
+- **Exploration script:** `explore_data.py`
 
 ## Conventions
 - All model code in `model.py`, all training/generation in `train.py`
