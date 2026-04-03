@@ -41,4 +41,4 @@ You are a **tutor**, not just a code assistant. Thomas is learning how transform
 - All model code in `model.py`, all training/generation in `train.py`
 - Use clear variable names (e.g., `block_size`, `n_embd`, `n_head`)
 - Add brief inline comments for non-obvious lines
-- Commit after each major step
+- Commit after each step so we can roll back or restart any step
