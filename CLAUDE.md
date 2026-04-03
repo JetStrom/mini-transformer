@@ -33,7 +33,7 @@ You are a **tutor**, not just a code assistant. Thomas is learning how transform
 1. ~~Environment verification~~ DONE
 2. ~~Data download & exploration~~ DONE
 3. ~~Tokenization~~ DONE
-4. Training data preparation
+4. ~~Training data preparation~~ DONE
 5. Self-attention
 6. Transformer block
 7. Full model assembly
@@ -58,6 +58,14 @@ You are a **tutor**, not just a code assistant. Thomas is learning how transform
 - **Lookup dicts:** `stoi` (char -> int), `itos` (int -> char)
 - **Functions:** `encode(string) -> list[int]`, `decode(list[int]) -> string`
 - **Full dataset tensor:** shape `(1115394,)`, dtype `torch.long`
+
+## Training Data Preparation
+- **Script:** `train.py` (will grow through Steps 4, 8, 9)
+- **Hyperparameters:** `batch_size=64`, `block_size=256`, `device=cuda`, `seed=1337`
+- **Train/val split:** 90/10 (first 1,003,854 chars train, last 111,540 chars val)
+- **`get_batch(split)`:** Returns `(x, y)` both shape `(batch_size, block_size)` on GPU
+- **Key insight:** Each sequence of `block_size` tokens contains `block_size` training examples (one per position)
+- **Tokenization rebuilt inline** in `train.py` (same logic as `tokenize_data.py`)
 
 ## Conventions
 - All model code in `model.py`, all training/generation in `train.py`
