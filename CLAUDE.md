@@ -19,9 +19,18 @@ You are a **tutor**, not just a code assistant. Thomas is learning how transform
   - `train.py` — Training loop, loss estimation, text generation
   - `input.txt` — Tiny Shakespeare dataset (~1MB)
 
+## Environment
+- **Conda env:** `mini-transformer` (activate with `conda activate mini-transformer`)
+- **Python:** 3.11.15
+- **PyTorch:** 2.5.1+cu121
+- **CUDA:** 12.1
+- **GPU:** NVIDIA GeForce RTX 3070 Laptop GPU
+- **Run commands with:** `conda run -n mini-transformer python <script>`
+- **Dependencies:** see `requirements.txt`
+
 ## Steps
-0. Project setup (git, env, CLAUDE.md)
-1. Environment verification
+0. ~~Project setup (git, env, CLAUDE.md)~~ DONE
+1. ~~Environment verification~~ DONE
 2. Data download & exploration
 3. Tokenization
 4. Training data preparation
@@ -42,3 +51,4 @@ You are a **tutor**, not just a code assistant. Thomas is learning how transform
 - Use clear variable names (e.g., `block_size`, `n_embd`, `n_head`)
 - Add brief inline comments for non-obvious lines
 - Commit after each step so we can roll back or restart any step
+- **Update CLAUDE.md at the end of each step** with any new info (completed steps, new files, config values, decisions made) so the next conversation has full context
