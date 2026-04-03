@@ -32,7 +32,7 @@ You are a **tutor**, not just a code assistant. Thomas is learning how transform
 0. ~~Project setup (git, env, CLAUDE.md)~~ DONE
 1. ~~Environment verification~~ DONE
 2. ~~Data download & exploration~~ DONE
-3. Tokenization
+3. ~~Tokenization~~ DONE
 4. Training data preparation
 5. Self-attention
 6. Transformer block
@@ -51,6 +51,13 @@ You are a **tutor**, not just a code assistant. Thomas is learning how transform
 - **Vocab size:** 65 unique characters (a-z, A-Z, punctuation, whitespace, a few special chars)
 - **Source:** https://raw.githubusercontent.com/karpathy/char-rnn/master/data/tinyshakespeare/input.txt
 - **Exploration script:** `explore_data.py`
+
+## Tokenization
+- **Script:** `tokenize_data.py`
+- **Approach:** Character-level (each of 65 chars maps to integer 0–64)
+- **Lookup dicts:** `stoi` (char -> int), `itos` (int -> char)
+- **Functions:** `encode(string) -> list[int]`, `decode(list[int]) -> string`
+- **Full dataset tensor:** shape `(1115394,)`, dtype `torch.long`
 
 ## Conventions
 - All model code in `model.py`, all training/generation in `train.py`
