@@ -14,6 +14,7 @@ batch_size = 64    # how many independent sequences to process in parallel
 block_size = 256   # maximum context length (characters the model sees at once)
 n_embd = 384       # embedding dimension (size of each token's vector representation)
 n_head = 6         # number of attention heads running in parallel
+n_layer = 6        # number of transformer blocks stacked on top of each other
 head_size = n_embd // n_head  # dimensions per head (384 / 6 = 64)
 dropout = 0.2      # fraction of attention weights randomly zeroed during training
 device = 'cuda' if torch.cuda.is_available() else 'cpu'

@@ -36,7 +36,7 @@ You are a **tutor**, not just a code assistant. Thomas is learning how transform
 4. ~~Training data preparation~~ DONE
 5. ~~Self-attention~~ DONE
 6. ~~Transformer block~~ DONE
-7. Full model assembly
+7. ~~Full model assembly~~ DONE
 8. Training loop
 9. Text generation
 10. Simple fine-tuning
@@ -70,7 +70,7 @@ You are a **tutor**, not just a code assistant. Thomas is learning how transform
 ## Self-Attention (Step 5)
 - **File:** `model.py` — created in this step
 - **New hyperparameters in `train.py`:** `n_embd=384`, `n_head=6`, `head_size=64`, `dropout=0.2`
-- **Hyperparameters duplicated** in `model.py` module-level (will consolidate into GPT class in Step 7)
+- **Hyperparameters** kept as module-level globals for standalone testing; GPT class receives all config via constructor args
 - **`Head` class:** Single head of self-attention
   - Three `nn.Linear(384, 64, bias=False)` projections for Q, K, V
   - Causal mask via `register_buffer('tril', ...)` — lower-triangular, sliced to `[:T, :T]`
@@ -99,6 +99,25 @@ You are a **tutor**, not just a code assistant. Thomas is learning how transform
   - Input `(B, T, 384)` → output `(B, T, 384)` — same shape so blocks can stack
   - Parameters: ~1.77M per block (attention 590K + FFN 1.18M + LayerNorms 1.5K)
 - **Test block:** Updated to verify FeedForward and Block shapes alongside Head and MultiHeadAttention
+
+## Full Model Assembly (Step 7)
+- **File:** `model.py` — `GPT` class added after `Block`
+- **Refactoring:** All sub-component classes (`Head`, `MultiHeadAttention`, `FeedForward`, `Block`) now accept config via constructor args instead of reading module-level globals
+- **New hyperparameters:** `n_layer=6` (number of stacked blocks), `vocab_size=65`
+- **`GPT` class:** Full language model assembling all components
+  - Constructor takes: `vocab_size, n_embd, n_head, n_layer, block_size, dropout`
+  - `nn.Embedding(vocab_size, n_embd)` — token embedding (char ID → 384-dim vector)
+  - `nn.Embedding(block_size, n_embd)` — position embedding (position → 384-dim vector)
+  - `nn.Sequential` of 6 `Block` instances — stacked transformer layers
+  - `nn.LayerNorm(n_embd)` — final layer norm before output
+  - `nn.Linear(n_embd, vocab_size)` — language model head (384 → 65 logits)
+- **`forward(idx, targets=None)`:** Returns `(logits, loss)`
+  - `idx` shape `(B, T)` → `logits` shape `(B, T, vocab_size)`
+  - Loss computed via `F.cross_entropy` when targets provided, else `None`
+  - Untrained loss ≈ 4.17 (`-ln(1/65)`) — sanity check for random initialization
+- **`generate()` deferred** to Step 9
+- **Total parameters:** 10,788,929 (~10.8M)
+- **Key design:** Position embeddings are **added** to token embeddings (not concatenated); `torch.arange` uses `device=idx.device` to avoid CPU/GPU mismatch
 
 ## Conventions
 - All model code in `model.py`, all training/generation in `train.py`
