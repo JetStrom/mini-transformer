@@ -37,7 +37,7 @@ You are a **tutor**, not just a code assistant. Thomas is learning how transform
 5. ~~Self-attention~~ DONE
 6. ~~Transformer block~~ DONE
 7. ~~Full model assembly~~ DONE
-8. Training loop
+8. ~~Training loop~~ DONE
 9. Text generation
 10. Simple fine-tuning
 
@@ -118,6 +118,22 @@ You are a **tutor**, not just a code assistant. Thomas is learning how transform
 - **`generate()` deferred** to Step 9
 - **Total parameters:** 10,788,929 (~10.8M)
 - **Key design:** Position embeddings are **added** to token embeddings (not concatenated); `torch.arange` uses `device=idx.device` to avoid CPU/GPU mismatch
+
+## Training Loop (Step 8)
+- **File:** `train.py` — Sections 6-8 added/replaced
+- **New hyperparameters:** `learning_rate=3e-4`, `max_iters=5000`, `eval_interval=500`, `eval_iters=200`
+- **Model instantiation:** `GPT` imported from `model.py`, created with all hyperparameters, moved to `device`
+- **Optimizer:** `torch.optim.AdamW(model.parameters(), lr=3e-4)` — standard transformer optimizer with decoupled weight decay
+- **`estimate_loss()`:** Decorated with `@torch.no_grad()`, switches to `model.eval()` (dropout off), averages loss over `eval_iters=200` batches for both train/val, switches back to `model.train()`
+- **Training loop:** 5000 iterations inside `if __name__ == '__main__':`
+  - Every 500 steps (and final step): estimate and print train/val loss
+  - Each step: `get_batch` → forward pass → `zero_grad(set_to_none=True)` → `backward()` → `step()`
+- **Observed results (RTX 3070 Laptop GPU):**
+  - Step 0: train 4.28, val 4.28 (random, expected ~4.17)
+  - Step 2000: train 1.31, val 1.55
+  - Step 4000: train 1.13, val 1.49
+  - Mild overfitting (train/val gap ~0.36) is normal at this scale
+- **Old Section 6 (demo batch)** was replaced with model/optimizer setup
 
 ## Conventions
 - All model code in `model.py`, all training/generation in `train.py`

@@ -1,10 +1,11 @@
-"""Step 4: Training data preparation — train/val split, batching, GPU placement.
+"""Step 8: Training loop — model instantiation, loss estimation, gradient updates.
 
-This script will grow through Steps 4, 8 (training loop), and 9 (text generation).
-For now it sets up everything needed to feed data into a transformer model.
+This script handles everything from data loading through training.
+Step 9 will add text generation.
 """
 
 import torch
+from model import GPT
 
 # ---- Section 0: Hyperparameters ----
 # These knobs control how we slice and serve data to the model.
@@ -17,6 +18,10 @@ n_head = 6         # number of attention heads running in parallel
 n_layer = 6        # number of transformer blocks stacked on top of each other
 head_size = n_embd // n_head  # dimensions per head (384 / 6 = 64)
 dropout = 0.2      # fraction of attention weights randomly zeroed during training
+learning_rate = 3e-4   # AdamW step size (3e-4 is a safe default for transformers)
+max_iters = 5000       # total training steps (each step = one batch)
+eval_interval = 500    # measure train/val loss every N steps
+eval_iters = 200       # average this many batches when estimating loss
 device = 'cuda' if torch.cuda.is_available() else 'cpu'
 
 torch.manual_seed(1337)  # for reproducible results
@@ -30,6 +35,10 @@ print(f"n_embd     = {n_embd}")
 print(f"n_head     = {n_head}")
 print(f"head_size  = {head_size}")
 print(f"dropout    = {dropout}")
+print(f"lr         = {learning_rate}")
+print(f"max_iters  = {max_iters}")
+print(f"eval_interval = {eval_interval}")
+print(f"eval_iters = {eval_iters}")
 print(f"device     = {device}")
 
 # ---- Section 1: Data loading and tokenization (condensed) ----
@@ -151,19 +160,66 @@ if device == 'cuda':
 else:
     print("No GPU detected — running on CPU (will be slower).")
 
-# ---- Section 6: Demo — pull a batch and inspect it ----
-xb, yb = get_batch('train')
+# ---- Section 6: Model instantiation and optimizer ----
+# Create the GPT model, move it to GPU, and set up the optimizer.
+# AdamW = Adam with decoupled weight decay (standard for transformers).
+
+model = GPT(vocab_size, n_embd, n_head, n_layer, block_size, dropout)
+model = model.to(device)
+optimizer = torch.optim.AdamW(model.parameters(), lr=learning_rate)
 
 print("\n" + "=" * 60)
-print("SECTION 6: DEMO BATCH")
+print("SECTION 6: MODEL & OPTIMIZER")
 print("=" * 60)
-print(f"xb shape: {xb.shape}   dtype: {xb.dtype}   device: {xb.device}")
-print(f"yb shape: {yb.shape}   dtype: {yb.dtype}   device: {yb.device}")
+n_params = sum(p.numel() for p in model.parameters())
+print(f"GPT model created with {n_params:,} parameters")
+print(f"Optimizer: AdamW (lr={learning_rate})")
+print(f"Model is on: {device}")
 
-# Decode the first sequence to visually confirm the 1-character shift
-first_x = decode(xb[0].cpu().tolist())
-first_y = decode(yb[0].cpu().tolist())
-print(f"\nFirst sequence in batch (truncated to 80 chars):")
-print(f"  x: '{first_x[:80]}...'")
-print(f"  y: '{first_y[:80]}...'")
-print(f"\nNotice y is x shifted by one character — that's the prediction target!")
+# ---- Section 7: Loss estimation ----
+# Averages loss over many batches for a stable measurement.
+# We switch to eval mode (dropout off) and disable gradient tracking.
+
+@torch.no_grad()
+def estimate_loss():
+    """Estimate train and val loss by averaging over eval_iters batches."""
+    out = {}
+    model.eval()  # turn off dropout for consistent measurement
+    for split in ['train', 'val']:
+        losses = torch.zeros(eval_iters)
+        for k in range(eval_iters):
+            X, Y = get_batch(split)
+            logits, loss = model(X, Y)
+            losses[k] = loss.item()  # extract plain Python float
+        out[split] = losses.mean()
+    model.train()  # turn dropout back on!
+    return out
+
+# ---- Section 8: Training loop ----
+if __name__ == '__main__':
+    print("\n" + "=" * 60)
+    print("SECTION 8: TRAINING")
+    print("=" * 60)
+    print(f"Training for {max_iters} steps...\n")
+
+    for iter in range(max_iters):
+
+        # Periodically estimate and print train/val loss
+        if iter % eval_interval == 0 or iter == max_iters - 1:
+            losses = estimate_loss()
+            print(f"step {iter:>5d}: train loss {losses['train']:.4f}, val loss {losses['val']:.4f}")
+
+        # Sample a batch of training data
+        xb, yb = get_batch('train')
+
+        # Forward pass — compute predictions and loss
+        logits, loss = model(xb, yb)
+
+        # Backward pass — compute gradients
+        optimizer.zero_grad(set_to_none=True)
+        loss.backward()
+
+        # Update weights
+        optimizer.step()
+
+    print("\nTraining complete!")
