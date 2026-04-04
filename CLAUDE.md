@@ -35,7 +35,7 @@ You are a **tutor**, not just a code assistant. Thomas is learning how transform
 3. ~~Tokenization~~ DONE
 4. ~~Training data preparation~~ DONE
 5. ~~Self-attention~~ DONE
-6. Transformer block
+6. ~~Transformer block~~ DONE
 7. Full model assembly
 8. Training loop
 9. Text generation
@@ -83,6 +83,22 @@ You are a **tutor**, not just a code assistant. Thomas is learning how transform
   - Input `(B, T, 384)` -> output `(B, T, 384)` — same shape, so layers can stack
 - **Parameters:** ~590K for one MultiHeadAttention
 - **Test block:** `if __name__ == '__main__'` verifies shapes with dummy input `(4, 8, 384)`
+
+## Transformer Block (Step 6)
+- **File:** `model.py` — two new classes added after `MultiHeadAttention`
+- **`FeedForward` class:** Position-wise MLP for per-token computation
+  - `nn.Sequential`: Linear(384, 1536) → ReLU → Linear(1536, 384) → Dropout
+  - 4× expansion follows "Attention Is All You Need" convention
+  - Input `(B, T, 384)` → output `(B, T, 384)`
+  - Parameters: ~1.18M
+- **`Block` class:** One complete transformer layer
+  - Contains: `MultiHeadAttention`, `FeedForward`, two `nn.LayerNorm(384)`
+  - **Pre-norm architecture:** LayerNorm applied *before* each sub-layer (GPT-2 style, more stable than post-norm)
+  - **Residual connections:** `x = x + sublayer(LayerNorm(x))` for both attention and FFN
+  - Forward: `x = x + self.sa(self.ln1(x))` then `x = x + self.ffwd(self.ln2(x))`
+  - Input `(B, T, 384)` → output `(B, T, 384)` — same shape so blocks can stack
+  - Parameters: ~1.77M per block (attention 590K + FFN 1.18M + LayerNorms 1.5K)
+- **Test block:** Updated to verify FeedForward and Block shapes alongside Head and MultiHeadAttention
 
 ## Conventions
 - All model code in `model.py`, all training/generation in `train.py`

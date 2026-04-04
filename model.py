@@ -1,4 +1,4 @@
-"""Step 5: Self-attention — Head and MultiHeadAttention.
+"""Step 6: Transformer block — FeedForward, Block (with residual + LayerNorm).
 
 All model components live in this file. train.py handles data and training.
 """
@@ -78,6 +78,47 @@ class MultiHeadAttention(nn.Module):
         return out
 
 
+class FeedForward(nn.Module):
+    """A simple position-wise feed-forward network.
+
+    Each position gets its own mini MLP: expand to 4x, apply ReLU, project back.
+    This lets each token independently "think about" what attention gathered.
+    """
+
+    def __init__(self, n_embd):
+        super().__init__()
+        self.net = nn.Sequential(
+            nn.Linear(n_embd, 4 * n_embd),   # expand: 384 -> 1536
+            nn.ReLU(),                         # nonlinearity
+            nn.Linear(4 * n_embd, n_embd),    # project back: 1536 -> 384
+            nn.Dropout(dropout),
+        )
+
+    def forward(self, x):
+        return self.net(x)  # (B, T, 384) -> (B, T, 384)
+
+
+class Block(nn.Module):
+    """Transformer block: communication (attention) followed by computation (FFN).
+
+    Uses pre-norm (LayerNorm before each sub-layer) and residual connections.
+    Input and output are both (B, T, n_embd), so blocks can be stacked.
+    """
+
+    def __init__(self, n_embd, n_head):
+        super().__init__()
+        head_size = n_embd // n_head
+        self.sa = MultiHeadAttention(n_head, head_size)
+        self.ffwd = FeedForward(n_embd)
+        self.ln1 = nn.LayerNorm(n_embd)  # norm before attention
+        self.ln2 = nn.LayerNorm(n_embd)  # norm before feed-forward
+
+    def forward(self, x):
+        x = x + self.sa(self.ln1(x))     # residual + attention (communicate)
+        x = x + self.ffwd(self.ln2(x))   # residual + feed-forward (think)
+        return x
+
+
 # ---- Quick tests (run with: python model.py) ----
 if __name__ == '__main__':
     torch.manual_seed(1337)
@@ -102,4 +143,26 @@ if __name__ == '__main__':
     print(f"Correct: {out.shape == (4, 8, 384)}")
     # Count trainable parameters
     params = sum(p.numel() for p in mha.parameters())
+    print(f"Parameters: {params:,}")
+
+    # Test FeedForward: expand 384 -> 1536 -> 384
+    ffn = FeedForward(n_embd)
+    ffn.eval()
+    out = ffn(x)
+    print("\n=== FeedForward test ===")
+    print(f"Input shape:  {x.shape}")      # expect (4, 8, 384)
+    print(f"Output shape: {out.shape}")     # expect (4, 8, 384)
+    print(f"Correct: {out.shape == (4, 8, 384)}")
+    params = sum(p.numel() for p in ffn.parameters())
+    print(f"Parameters: {params:,}")
+
+    # Test Block: one full transformer layer
+    block = Block(n_embd, n_head)
+    block.eval()
+    out = block(x)
+    print("\n=== Block test ===")
+    print(f"Input shape:  {x.shape}")      # expect (4, 8, 384)
+    print(f"Output shape: {out.shape}")     # expect (4, 8, 384)
+    print(f"Correct: {out.shape == (4, 8, 384)}")
+    params = sum(p.numel() for p in block.parameters())
     print(f"Parameters: {params:,}")
