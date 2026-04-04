@@ -12,6 +12,10 @@ import torch
 
 batch_size = 64    # how many independent sequences to process in parallel
 block_size = 256   # maximum context length (characters the model sees at once)
+n_embd = 384       # embedding dimension (size of each token's vector representation)
+n_head = 6         # number of attention heads running in parallel
+head_size = n_embd // n_head  # dimensions per head (384 / 6 = 64)
+dropout = 0.2      # fraction of attention weights randomly zeroed during training
 device = 'cuda' if torch.cuda.is_available() else 'cpu'
 
 torch.manual_seed(1337)  # for reproducible results
@@ -21,6 +25,10 @@ print("SECTION 0: HYPERPARAMETERS")
 print("=" * 60)
 print(f"batch_size = {batch_size}")
 print(f"block_size = {block_size}")
+print(f"n_embd     = {n_embd}")
+print(f"n_head     = {n_head}")
+print(f"head_size  = {head_size}")
+print(f"dropout    = {dropout}")
 print(f"device     = {device}")
 
 # ---- Section 1: Data loading and tokenization (condensed) ----

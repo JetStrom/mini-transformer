@@ -34,7 +34,7 @@ You are a **tutor**, not just a code assistant. Thomas is learning how transform
 2. ~~Data download & exploration~~ DONE
 3. ~~Tokenization~~ DONE
 4. ~~Training data preparation~~ DONE
-5. Self-attention
+5. ~~Self-attention~~ DONE
 6. Transformer block
 7. Full model assembly
 8. Training loop
@@ -66,6 +66,23 @@ You are a **tutor**, not just a code assistant. Thomas is learning how transform
 - **`get_batch(split)`:** Returns `(x, y)` both shape `(batch_size, block_size)` on GPU
 - **Key insight:** Each sequence of `block_size` tokens contains `block_size` training examples (one per position)
 - **Tokenization rebuilt inline** in `train.py` (same logic as `tokenize_data.py`)
+
+## Self-Attention (Step 5)
+- **File:** `model.py` — created in this step
+- **New hyperparameters in `train.py`:** `n_embd=384`, `n_head=6`, `head_size=64`, `dropout=0.2`
+- **Hyperparameters duplicated** in `model.py` module-level (will consolidate into GPT class in Step 7)
+- **`Head` class:** Single head of self-attention
+  - Three `nn.Linear(384, 64, bias=False)` projections for Q, K, V
+  - Causal mask via `register_buffer('tril', ...)` — lower-triangular, sliced to `[:T, :T]`
+  - Scaled dot-product: `Q @ K^T * (1/sqrt(head_size))` — scaling uses `head_size=64`, not `n_embd`
+  - Input `(B, T, 384)` -> output `(B, T, 64)`
+- **`MultiHeadAttention` class:** Multiple heads in parallel
+  - `nn.ModuleList` of `num_heads` Head instances
+  - Concatenates head outputs on last dim: 6 × 64 = 384
+  - Projection `nn.Linear(384, 384)` mixes across heads
+  - Input `(B, T, 384)` -> output `(B, T, 384)` — same shape, so layers can stack
+- **Parameters:** ~590K for one MultiHeadAttention
+- **Test block:** `if __name__ == '__main__'` verifies shapes with dummy input `(4, 8, 384)`
 
 ## Conventions
 - All model code in `model.py`, all training/generation in `train.py`
