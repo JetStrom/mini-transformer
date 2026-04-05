@@ -56,6 +56,25 @@ You are an **experiment partner**. Thomas has a working ~10.8M param character-l
 13. **Gradient clipping** — cap gradient norm at 1.0
 14. **Weight tying** — share token embedding and LM head weights
 
+### Continual Learning (the big problem)
+**Core dilemma:** Full retraining is too expensive at scale. Naive fine-tuning causes catastrophic forgetting (new knowledge overwrites old). The brain solves this — we want to find out how.
+
+**Approaches to test (mostly novel/underexplored):**
+
+15. **Vertical growth + partial retraining** — add new layer(s), train them + X% of existing layers. How much old network do we need to unfreeze? What's the minimum?
+16. **Where to insert new capacity** — add fine-tuning layers early, middle, or end of the network? Does position matter? (Literature mostly assumes end; early/middle is underexplored)
+17. **FFN-only fine-tuning** — freeze all attention matrices, only train FFN layers. Research shows FFN holds factual knowledge; attention holds structural patterns. Can we update facts without breaking grammar?
+18. **Attention-only fine-tuning** — the reverse: freeze FFN, only retrain attention. Does this teach new patterns while preserving knowledge?
+19. **Dynamic head surgery** — add or remove attention heads for new tasks. Can heads specialize per domain?
+20. **Loss-guided selective unfreezing** — run new data through frozen model, identify layers/neurons with highest loss contribution, unfreeze only those. "Train only where it doesn't fit."
+21. **Intentional forgetting / pruning-first** — before learning new things, prune low-importance weights to make room. The brain is better at forgetting the right things than remembering — can we replicate this? Related: CLNP (Continual Learning via Neural Pruning).
+22. **Elastic Weight Consolidation (EWC)** — add penalty term to loss that protects weights important to old tasks (measured by Fisher information). Well-studied but worth benchmarking.
+23. **Experience replay** — mix small % of old training data into new training batches. Simple but effective baseline.
+24. **Progressive LoRA-style adapters** — add small trainable matrices alongside frozen layers (low-rank adaptation). Each new dataset gets its own tiny adapter.
+25. **Nested/modular learning** — train independent sub-networks within the model, one per domain. Route inputs to the right sub-network. (Google's "Nested Learning" 2025)
+26. **Distillation-based retention** — before fine-tuning, use old model as teacher: add KL-divergence loss between old and new model outputs on old data, preventing drift.
+27. **Gradient surgery** — when gradients for new task conflict with old task knowledge, project them to be orthogonal. Prevents interference at the optimization level.
+
 ## Experiment Log
 
 | # | Experiment | Val Loss | Delta | Status |
