@@ -74,6 +74,12 @@ You are an **experiment partner**. Thomas has a working ~10.8M param character-l
 25. **Nested/modular learning** — train independent sub-networks within the model, one per domain. Route inputs to the right sub-network. (Google's "Nested Learning" 2025)
 26. **Distillation-based retention** — before fine-tuning, use old model as teacher: add KL-divergence loss between old and new model outputs on old data, preventing drift.
 27. **Gradient surgery** — when gradients for new task conflict with old task knowledge, project them to be orthogonal. Prevents interference at the optimization level.
+28. **Horizontal growth + partial retraining** — widen layers (add neurons/embedding dims) instead of stacking new layers. Train new capacity + X% of old. Research (LiGO, 2023) shows learning a linear mapping from small→large model can accelerate training vs. random init. Less explored for continual learning than vertical growth.
+
+### Learned Memory & Prediction (rethinking the fixed context window)
+29. **Trained selective cache** — instead of forcing a fixed window of 256 chars, train the model to *learn* what to remember and what to discard. Related: NAMMs (Neural Attention Memory Models, ICLR 2025) evolve memory controllers per-layer; Titans use surprise-driven retention (high prediction error = worth remembering); HMT (Hierarchical Memory Transformer) learns segment summaries as compressed memory. Our angle: can a small 10M model learn its own retention policy?
+30. **Multi-token forward prediction** — instead of predicting only the next token, predict N tokens ahead simultaneously. Meta (2024) showed multiple output heads sharing one transformer trunk gives 3x faster inference + better long-horizon reasoning. Recent work adds "register tokens" interleaved in input for scalability. For us: does predicting 2-4 chars ahead improve character-level modeling? Does it help the model plan words instead of guessing char-by-char?
+31. **Non-adjacent prediction** — variant of #30 where output heads predict non-sequential future tokens (e.g., token+1, token+3, token+7). Forces the model to learn structure at multiple scales simultaneously.
 
 ## Experiment Log
 
