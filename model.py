@@ -198,6 +198,61 @@ class GPT(nn.Module):
 
         return logits, loss
 
+    @torch.no_grad()
+    def generate(self, idx, max_new_tokens, temperature=1.0, top_k=None):
+        """Generate new tokens autoregressively.
+
+        Args:
+            idx: starting context, shape (B, T) — the tokens we've seen so far
+            max_new_tokens: how many new tokens to generate
+            temperature: controls randomness (0 = greedy, 1 = standard, <1 = sharper)
+            top_k: if set, only sample from the top k most likely tokens
+        Returns:
+            idx extended to shape (B, T + max_new_tokens)
+        """
+        for _ in range(max_new_tokens):
+            # Crop context to the last block_size tokens
+            # Why? Our position embeddings only go up to block_size (256).
+            # If we've generated more than that, we can only "look back" 256 chars.
+            idx_cond = idx[:, -self.block_size:]
+
+            # Forward pass — get predictions for every position
+            logits, _ = self(idx_cond)     # (B, T, vocab_size)
+
+            # We only care about the LAST position's prediction
+            # (that's the prediction for what comes next)
+            logits = logits[:, -1, :]      # (B, vocab_size)
+
+            if temperature == 0:
+                # Greedy: always pick the highest-scoring token
+                # Deterministic — same input always gives same output
+                idx_next = logits.argmax(dim=-1, keepdim=True)  # (B, 1)
+            else:
+                # Scale logits by temperature before softmax
+                # temperature < 1 → sharper distribution (more confident picks)
+                # temperature > 1 → flatter distribution (more random picks)
+                logits = logits / temperature
+
+                # Optional top-k: zero out everything except the k most likely tokens
+                if top_k is not None:
+                    # Find the score of the k-th highest token
+                    top_values, _ = torch.topk(logits, top_k, dim=-1)
+                    # Set everything below that threshold to -inf
+                    # After softmax, -inf becomes 0 probability
+                    logits[logits < top_values[:, [-1]]] = float('-inf')
+
+                # Convert scores to probabilities
+                probs = F.softmax(logits, dim=-1)          # (B, vocab_size)
+
+                # Sample one token from the distribution
+                # This is where the randomness comes in!
+                idx_next = torch.multinomial(probs, num_samples=1)  # (B, 1)
+
+            # Append the new token to our sequence and repeat
+            idx = torch.cat([idx, idx_next], dim=1)        # (B, T+1)
+
+        return idx
+
 
 # ---- Quick tests (run with: python model.py) ----
 if __name__ == '__main__':

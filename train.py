@@ -1,7 +1,6 @@
-"""Step 8: Training loop — model instantiation, loss estimation, gradient updates.
+"""Step 9: Training + text generation.
 
-This script handles everything from data loading through training.
-Step 9 will add text generation.
+This script handles everything from data loading through training and generation.
 """
 
 import torch
@@ -223,3 +222,40 @@ if __name__ == '__main__':
         optimizer.step()
 
     print("\nTraining complete!")
+
+    # ---- Section 9: Text generation ----
+    print("\n" + "=" * 60)
+    print("SECTION 9: TEXT GENERATION")
+    print("=" * 60)
+
+    model.eval()  # turn off dropout for generation
+
+    # Starting context: a single newline character (token 0)
+    # The model will continue from here, writing Shakespeare one character at a time
+    start = torch.zeros((1, 1), dtype=torch.long, device=device)
+
+    # --- Demo 1: Greedy (temperature=0) ---
+    # Always picks the most likely next character. Deterministic but often repetitive.
+    print("\n--- Greedy (temperature=0) ---")
+    greedy_tokens = model.generate(start, max_new_tokens=500, temperature=0)
+    print(decode(greedy_tokens[0].tolist()))
+
+    # --- Demo 2: Standard sampling (temperature=1.0) ---
+    # Samples from the full probability distribution. More varied, sometimes messy.
+    print("\n--- Standard sampling (temperature=1.0) ---")
+    standard_tokens = model.generate(start, max_new_tokens=500, temperature=1.0)
+    print(decode(standard_tokens[0].tolist()))
+
+    # --- Demo 3: Top-k + lower temperature ---
+    # The sweet spot: slightly sharper distribution + only top 10 characters considered.
+    # Filters out the long tail of unlikely characters that cause gibberish.
+    print("\n--- Top-k sampling (temperature=0.8, top_k=10) ---")
+    topk_tokens = model.generate(start, max_new_tokens=500, temperature=0.8, top_k=10)
+    print(decode(topk_tokens[0].tolist()))
+
+    # --- Demo 4: Custom prompt ---
+    # Start with "ROMEO:" and let the model continue as if writing Shakespeare dialogue.
+    print("\n--- Custom prompt: 'ROMEO:' (temperature=0.8, top_k=10) ---")
+    prompt = torch.tensor([encode("ROMEO:")], dtype=torch.long, device=device)
+    romeo_tokens = model.generate(prompt, max_new_tokens=500, temperature=0.8, top_k=10)
+    print(decode(romeo_tokens[0].tolist()))

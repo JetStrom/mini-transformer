@@ -38,7 +38,7 @@ You are a **tutor**, not just a code assistant. Thomas is learning how transform
 6. ~~Transformer block~~ DONE
 7. ~~Full model assembly~~ DONE
 8. ~~Training loop~~ DONE
-9. Text generation
+9. ~~Text generation~~ DONE
 10. Simple fine-tuning
 
 ## Session Workflow
@@ -134,6 +134,26 @@ You are a **tutor**, not just a code assistant. Thomas is learning how transform
   - Step 4000: train 1.13, val 1.49
   - Mild overfitting (train/val gap ~0.36) is normal at this scale
 - **Old Section 6 (demo batch)** was replaced with model/optimizer setup
+
+## Text Generation (Step 9)
+- **Files:** `model.py` (new `generate()` method on GPT), `train.py` (Section 9 added)
+- **`GPT.generate(idx, max_new_tokens, temperature=1.0, top_k=None)`:** Autoregressive generation
+  - Decorated with `@torch.no_grad()` for efficiency (no gradient tracking needed)
+  - Crops context to last `block_size` tokens each step (position embeddings are fixed-size)
+  - Takes `logits[:, -1, :]` — only the last position's prediction matters for next token
+  - **Greedy** (`temperature=0`): `argmax` — deterministic, picks highest-scoring token
+  - **Sampling** (`temperature>0`): divides logits by temperature, applies softmax, samples via `torch.multinomial`
+  - **Top-k** (`top_k=N`): masks all but top N tokens to `-inf` before softmax — filters unlikely characters
+  - Returns `idx` extended to shape `(B, T + max_new_tokens)`
+- **Temperature intuition:** `<1` = sharper/more confident picks, `>1` = flatter/more random, `1` = standard
+- **Section 9 in `train.py`:** Four demos after training completes (inside `if __name__`):
+  1. Greedy (`temperature=0`) — 500 tokens, deterministic but repetitive
+  2. Standard sampling (`temperature=1.0`) — 500 tokens, varied but sometimes messy
+  3. Top-k (`temperature=0.8, top_k=10`) — 500 tokens, sweet spot for readable output
+  4. Custom prompt `"ROMEO:"` (`temperature=0.8, top_k=10`) — 500 tokens, character-attributed dialogue
+- **Starting context:** `torch.zeros((1,1))` = token 0 = `\n` (newline, lowest ASCII in vocab)
+- **`decode()` stays in `train.py`** — tokenizer is dataset-specific, model is dataset-agnostic
+- **Test script:** `test_generate.py` — verifies all generation modes work with an untrained model
 
 ## Conventions
 - All model code in `model.py`, all training/generation in `train.py`
