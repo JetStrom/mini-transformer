@@ -3,6 +3,7 @@
 This script handles everything from data loading through training and generation.
 """
 
+import os
 import torch
 from model import GPT
 
@@ -196,32 +197,52 @@ def estimate_loss():
 
 # ---- Section 8: Training loop ----
 if __name__ == '__main__':
-    print("\n" + "=" * 60)
-    print("SECTION 8: TRAINING")
-    print("=" * 60)
-    print(f"Training for {max_iters} steps...\n")
 
-    for iter in range(max_iters):
+    # Skip training if a checkpoint already exists
+    if os.path.exists('checkpoint.pt'):
+        print("\n" + "=" * 60)
+        print("SECTION 8: LOADING CHECKPOINT (training already done)")
+        print("=" * 60)
+        checkpoint = torch.load('checkpoint.pt', map_location=device, weights_only=True)
+        model.load_state_dict(checkpoint['model_state_dict'])
+        print(f"Loaded checkpoint from step {checkpoint['step']}")
+    else:
+        print("\n" + "=" * 60)
+        print("SECTION 8: TRAINING")
+        print("=" * 60)
+        print(f"Training for {max_iters} steps...\n")
 
-        # Periodically estimate and print train/val loss
-        if iter % eval_interval == 0 or iter == max_iters - 1:
-            losses = estimate_loss()
-            print(f"step {iter:>5d}: train loss {losses['train']:.4f}, val loss {losses['val']:.4f}")
+        for iter in range(max_iters):
 
-        # Sample a batch of training data
-        xb, yb = get_batch('train')
+            # Periodically estimate and print train/val loss
+            if iter % eval_interval == 0 or iter == max_iters - 1:
+                losses = estimate_loss()
+                print(f"step {iter:>5d}: train loss {losses['train']:.4f}, val loss {losses['val']:.4f}")
 
-        # Forward pass — compute predictions and loss
-        logits, loss = model(xb, yb)
+            # Sample a batch of training data
+            xb, yb = get_batch('train')
 
-        # Backward pass — compute gradients
-        optimizer.zero_grad(set_to_none=True)
-        loss.backward()
+            # Forward pass — compute predictions and loss
+            logits, loss = model(xb, yb)
 
-        # Update weights
-        optimizer.step()
+            # Backward pass — compute gradients
+            optimizer.zero_grad(set_to_none=True)
+            loss.backward()
 
-    print("\nTraining complete!")
+            # Update weights
+            optimizer.step()
+
+        print("\nTraining complete!")
+
+        # Save checkpoint (3 copies for safety)
+        checkpoint = {
+            'model_state_dict': model.state_dict(),
+            'optimizer_state_dict': optimizer.state_dict(),
+            'step': max_iters,
+        }
+        for path in ['checkpoint.pt', 'checkpoint_backup1.pt', 'checkpoint_backup2.pt']:
+            torch.save(checkpoint, path)
+        print(f"Checkpoint saved to checkpoint.pt (+ 2 backups)")
 
     # ---- Section 9: Text generation ----
     print("\n" + "=" * 60)
