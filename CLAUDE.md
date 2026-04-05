@@ -81,14 +81,74 @@ You are an **experiment partner**. Thomas has a working ~10.8M param character-l
 30. **Multi-token forward prediction** — instead of predicting only the next token, predict N tokens ahead simultaneously. Meta (2024) showed multiple output heads sharing one transformer trunk gives 3x faster inference + better long-horizon reasoning. Recent work adds "register tokens" interleaved in input for scalability. For us: does predicting 2-4 chars ahead improve character-level modeling? Does it help the model plan words instead of guessing char-by-char?
 31. **Non-adjacent prediction** — variant of #30 where output heads predict non-sequential future tokens (e.g., token+1, token+3, token+7). Forces the model to learn structure at multiple scales simultaneously.
 
+## Evaluation Framework
+
+Every experiment is scored on the same metrics. Claude runs all evaluations and records results.
+
+### Automated KPIs
+- **Val loss** — primary metric, lower is better
+- **Train loss** — for measuring overfitting gap (train - val)
+- **Perplexity** — `exp(val_loss)`, interpretable as "how many chars the model is confused between"
+- **Training time** — wall clock seconds for full run
+- **Params** — total parameter count (changes if architecture changes)
+- **Tokens/sec** — training throughput
+
+### Fixed Test Cases (Claude evaluates each manually)
+All generated with `temperature=0.8, top_k=10, max_new_tokens=200`. Same settings every time.
+
+| # | Prompt | Tests for |
+|---|--------|-----------|
+| T1 | `"Once upon a time"` | Basic story coherence, sentence structure |
+| T2 | `"The cat sat on the"` | Simple word completion, common sense |
+| T3 | `"Why did the"` | Question formation, grammar |
+| T4 | `"She walked into the room and"` | Narrative continuation, action sequencing |
+| T5 | `""` (empty / newline start) | Unprompted generation, what the model defaults to |
+
+Each test case scored 1-5 by Claude on:
+- **Spelling** — are words spelled correctly? (char-level models struggle here)
+- **Grammar** — proper sentence structure?
+- **Coherence** — does it make sense for 3+ words in a row?
+- **Creativity** — surprising or interesting content vs. repetitive loops?
+
+### Claude's Subjective "Feel" Score
+After reading all 5 test outputs, Claude gives one overall score:
+- **1** — Gibberish, random characters
+- **2** — Occasional real words but mostly nonsense
+- **3** — Recognizable sentences, frequent errors, some repetition
+- **4** — Reads like broken but understandable English, clear structure
+- **5** — Reads fluently, could pass as (simple) human writing
+
+### Evaluation Record Template
+```
+## Experiment N: [name]
+KPIs: val_loss=X.XX | train_loss=X.XX | perplexity=X.XX | time=Xs | params=X | tok/s=X
+
+T1 "Once upon a time": [first 80 chars of output]
+   Spelling: X/5 | Grammar: X/5 | Coherence: X/5 | Creativity: X/5
+
+T2 "The cat sat on the": [first 80 chars of output]
+   Spelling: X/5 | Grammar: X/5 | Coherence: X/5 | Creativity: X/5
+
+T3 "Why did the": [first 80 chars of output]
+   Spelling: X/5 | Grammar: X/5 | Coherence: X/5 | Creativity: X/5
+
+T4 "She walked into the room and": [first 80 chars of output]
+   Spelling: X/5 | Grammar: X/5 | Coherence: X/5 | Creativity: X/5
+
+T5 "" (empty): [first 80 chars of output]
+   Spelling: X/5 | Grammar: X/5 | Coherence: X/5 | Creativity: X/5
+
+FEEL: X/5 — [one sentence justification]
+```
+
 ## Experiment Log
 
-| # | Experiment | Val Loss | Delta | Status |
-|---|-----------|----------|-------|--------|
-| 0 | Baseline (Shakespeare) | 1.49 | — | DONE |
-| 1 | Train on TinyStories | — | — | NEXT |
-| 2 | Curriculum learning | — | — | QUEUED |
-| 3 | Variable heads per layer | — | — | QUEUED |
+| # | Experiment | Val Loss | Perplexity | Feel | Status |
+|---|-----------|----------|------------|------|--------|
+| 0 | Baseline (Shakespeare) | 1.49 | 4.44 | —/5 | DONE |
+| 1 | Train on TinyStories | — | — | —/5 | NEXT |
+| 2 | Curriculum learning | — | — | —/5 | QUEUED |
+| 3 | Variable heads per layer | — | — | —/5 | QUEUED |
 
 ## Conventions
 - Model architecture in `model.py`, training scripts per-dataset
